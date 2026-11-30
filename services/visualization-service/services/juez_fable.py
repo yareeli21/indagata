@@ -48,9 +48,9 @@ logger = logging.getLogger("visualization-service")
 
 VERSION = "f1.1"  # f1.1 (25 nov): esfuerzo por defecto medium y modo por lote (Batch API); se guarda `esfuerzo` y `lote`
 _ESTRICTEZ = 3
-_MAX_TOKENS = 16000
+_MAX_TOKENS = 8000  # 30 nov: tope del peor caso (con esfuerzo low una evaluación usa ~1 000)
 _MAX_CARACTERES_FRAGMENTO = 4000
-_MAX_CARACTERES_AMPLIADO = 60000
+_MAX_CARACTERES_AMPLIADO = 24000  # 30 nov: 60 000 → 24 000 (entrada)
 _FILAS_TABLA = 6
 _ATASCADA = timedelta(minutes=15)  # una evaluación «calculando» más vieja se puede volver a pedir (reinicio)
 _BETA_FALLBACK = "server-side-fallback-2026-07-01"

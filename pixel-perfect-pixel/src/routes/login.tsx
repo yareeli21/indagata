@@ -133,18 +133,6 @@ function LoginPage() {
             >
               {enviando ? "Entrando…" : "Iniciar sesión"}
             </button>
-
-            <p className="mt-6 text-center text-sm text-foreground">
-              ¿No tienes una cuenta?{" "}
-              <a href="#" className="font-bold text-primary hover:underline">
-                Regístrate
-              </a>
-            </p>
-
-            <p className="text-center text-xs text-muted-foreground">
-              Acceso de demostración: <strong>admin@indagata.com</strong> (Administrador) o{" "}
-              <strong>investigador@indagata.com</strong> (Investigador).
-            </p>
           </form>
         </section>
       </main>

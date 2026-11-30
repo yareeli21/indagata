@@ -290,7 +290,7 @@ def test_lote_en_dos_rondas_guarda_las_mismas_metricas(fabrica, chroma, monkeypa
     assert len(falsos.enviados) == 2
 
 
-def test_esfuerzo_por_defecto_es_medium():
+def test_esfuerzo_por_defecto_es_low():
     from shared.db.core.config import AppSettings
 
-    assert AppSettings.model_fields["RAG_JUEZ_FABLE_ESFUERZO"].default == "medium"
+    assert AppSettings.model_fields["RAG_JUEZ_FABLE_ESFUERZO"].default == "low"

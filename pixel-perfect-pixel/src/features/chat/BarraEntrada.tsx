@@ -86,7 +86,7 @@ export function BarraEntrada({
           onValueChange={(v) => void cambiarModelo(v as ModeloLLM)}
           disabled={generando || cargando === "cargando"}
         >
-          <SelectTrigger className="h-7 w-60 text-xs" title={elegido?.descripcion}>
+          <SelectTrigger className="h-7 w-60 text-xs">
             <SelectValue placeholder="Modelo del servidor">
               {elegido ? elegido.etiqueta : "Modelo del servidor"}
             </SelectValue>
@@ -99,16 +99,9 @@ export function BarraEntrada({
             )}
             {modelos.map((m) => (
               <SelectItem key={m.id} value={valorDe(m)} disabled={!m.instalado} className="text-xs">
-                <span className="flex flex-col">
-                  <span>
-                    {m.etiqueta}
-                    {m.predeterminado ? " (predeterminado)" : ""}
-                    {!m.instalado ? " · no instalado" : ""}
-                  </span>
-                  {m.descripcion && (
-                    <span className="text-[11px] text-muted-foreground">{m.descripcion}</span>
-                  )}
-                </span>
+                {m.etiqueta}
+                {m.predeterminado ? " (predeterminado)" : ""}
+                {!m.instalado ? " · no instalado" : ""}
               </SelectItem>
             ))}
           </SelectContent>
