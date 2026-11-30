@@ -37,7 +37,7 @@ class AppSettings(BaseSettings):
     # uno pide otra, Ollama recarga el modelo. 4096 venía del 3B en una GPU de 4 GiB; los presupuestos de texto del
     # chat (catálogos de la interpretación, contexto del juez) crecen en la misma proporción (`escala_contexto`).
     OLLAMA_NUM_CTX: int = 4096
-    OLLAMA_MODEL: str = "llama3.1:8b-instruct-q4_K_M"  # 25 nov: el 8B decide mejor que el 3B (84.2 % vs 78.9 %)
+    OLLAMA_MODEL: str = "llama3.2:3b"  # 30 nov: el 3B es el modelo de trabajo (el 8B decidió mejor en la evaluación del 25 nov: 84.2 % vs 78.9 %)
 
     # ── ChromaDB (vector store) ──────────────────────────────────────────────
     CHROMA_PATH: str = "chromadb/data"

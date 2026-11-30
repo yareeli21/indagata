@@ -190,7 +190,7 @@ services:
       # Debe coincidir con la SECRET_KEY del api-gateway para validar el JWT.
       SECRET_KEY: ${SECRET_KEY:-your-secret-key-change-in-prod}
       OLLAMA_HOST: http://ollama:11434
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1:8b-instruct-q4_K_M}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
       OLLAMA_NUM_CTX: ${OLLAMA_NUM_CTX:-4096}  # igual en todos los servicios (si no, Ollama recarga el modelo)
       CHROMA_HOST: chromadb
       CHROMA_PORT: 8000
@@ -236,7 +236,7 @@ services:
       STORAGE_SERVICE_URL: http://storage-service:8004
       # Sugerencias de metadatos con el LLM local (con degradación si no responde).
       OLLAMA_HOST: http://ollama:11434
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1:8b-instruct-q4_K_M}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
       OLLAMA_NUM_CTX: ${OLLAMA_NUM_CTX:-4096}  # igual en todos los servicios (si no, Ollama recarga el modelo)
       METADATA_USAR_LLM: ${METADATA_USAR_LLM:-true}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
@@ -303,7 +303,7 @@ services:
       STORAGE_SERVICE_URL: http://storage-service:8004
       # Análisis de respuestas de entrevista (unidades, postura y motivo); sin Ollama usa reglas.
       OLLAMA_HOST: http://ollama:11434
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1:8b-instruct-q4_K_M}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
       OLLAMA_NUM_CTX: ${OLLAMA_NUM_CTX:-4096}  # igual en todos los servicios (si no, Ollama recarga el modelo)
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     ports:
@@ -386,7 +386,7 @@ services:
       RAW_PATH: /app/storage/raw
       TEMP_PATH: /app/storage/temp
       OLLAMA_HOST: http://ollama:11434
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1:8b-instruct-q4_K_M}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
       OLLAMA_NUM_CTX: ${OLLAMA_NUM_CTX:-4096}  # igual en todos los servicios (si no, Ollama recarga el modelo)
       # Juez de las métricas: qwen2.5:3b calificó 0.95 las copias
       # literales del cálculo contra 0.40 de llama3.2:3b (evidencias/jueces_2026-10-23).

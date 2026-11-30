@@ -73,5 +73,7 @@ def test_cargar_modelo_pide_a_ollama_cargarlo_sin_generar(monkeypatch):
             return Respuesta()
 
     monkeypatch.setattr(ollama_client.httpx, "AsyncClient", Cliente)
-    assert asyncio.run(ollama_client.cargar("llama3.2:3b"))
-    assert enviados == [{"model": "llama3.2:3b", "keep_alive": "10m"}]
+    otro = next(m["id"] for m in modelos.catalogo() if not m["predeterminado"])
+    assert asyncio.run(ollama_client.cargar(otro))
+    assert asyncio.run(ollama_client.cargar(settings.OLLAMA_MODEL))
+    assert enviados == [{"model": otro, "keep_alive": "10m"}, {"model": settings.OLLAMA_MODEL, "keep_alive": -1}]
