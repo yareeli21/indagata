@@ -13,6 +13,17 @@ import { fuentesDeInvestigacion } from "@/features/research/fuentes";
 import type { AlcanceChat, ContextoInvestigacion, Instrumento, Mensaje, ModeloLLM } from "@/types";
 import { MessageSquare, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Pagina } from "@/components/layout/Pagina";
 import { BarraEntrada } from "./BarraEntrada";
@@ -231,15 +242,34 @@ export function ChatPage() {
           {alcance !== "investigacion" && <div className="pb-3" />}
           {mensajes.length > 0 && (
             <div className="flex justify-end px-4 pb-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={nuevaConversacion}
-                disabled={generando}
-                className="text-muted-foreground"
-              >
-                <RotateCcw /> Nueva conversación
-              </Button>
+              {/* Confirmación (2 dic 2026): un clic por error borraba la conversación entera. */}
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={generando}
+                    className="text-muted-foreground"
+                  >
+                    <RotateCcw /> Nueva conversación
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>¿Iniciar una nueva conversación?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Se borrará la conversación actual de esta investigación y no se podrá
+                      recuperar.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction onClick={nuevaConversacion}>
+                      Sí, borrar e iniciar
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
             </div>
           )}
         </div>

@@ -25,6 +25,10 @@ from services.plan_consulta import CondicionContexto, Filtro, Orden, PlanConsult
 _CONTEO = re.compile(r"\b(?:cuantos|cuantas|cuanto|que\s+porcentaje|que\s+tanto\s+por\s+ciento|numero\s+de)\b")
 _LISTAR = re.compile(r"\b(?:quienes|cuales|dame|da\s?me|lista|enlista|muestra|muestrame|ids?|identificadores)\b")
 _FILTRADO = ("filtrar_respondentes", "conteo_porcentaje")
+# Solo junto a una mención (paso 0b): «¿alguien mencionó becas?» se contesta contando quiénes lo mencionaron, y
+# «¿quién mencionó…?» listándolos. El 3B lo planeaba como hallazgo y daba el resumen de una pregunta (2 dic 2026).
+_EXISTE = re.compile(r"\b(?:alguien|alguno|alguna|algunos|algunas|algun)\b")
+_QUIEN = re.compile(r"\bquien\b")
 _RAICES_NO_PREGUNTA = {"tiene", "tenia", "tenga", "hacen", "hicie", "estan", "estab", "fuero", "cuant", "quien",
                        "ellos", "ellas", "tambi", "entre", "mismo"}
 # «¿Cuántas personas respondieron la encuesta?», «¿cuántos alumnos presentaron la prueba?»: el total, sin condición.
@@ -75,7 +79,11 @@ _MENCION = re.compile(r"\b(?:mencion\w*|nombr(?:an|aron|a|o)|habl(?:an|aron|a|o)
                       r"(?:dijeron|dicen|dijo|dice) algo (?:de|del|sobre|acerca de)|se refier\w* a|se refirieron a|"
                       r"comentaron (?:sobre|de|del))\s+(.{1,60}?)(?=[,;?.]|\s+y\s+|\s+en\s+(?:la|el|las|los|sus)\s+|$)")
 _RELLENO_MENCION = {"la", "el", "los", "las", "lo", "un", "una", "algo", "de", "del", "al", "a", "sobre", "su", "sus",
-                    "tema", "temas", "que", "alguna", "algun", "vez"}
+                    "tema", "temas", "que", "alguna", "algun", "vez",
+                    # «mencionó que tuvo que trabajar para pagar la escuela» → «trabajar pagar escuela» (2 dic 2026;
+                    # antes «tuvo trabajar para», que casi todos «mencionaban»)
+                    "tuvo", "tuve", "tuvieron", "tiene", "tienen", "tenia", "tenian", "ha", "han", "habia", "hay",
+                    "para", "por", "con", "en", "se", "le", "les", "me", "mi", "y", "o"}
 _SEGUIMIENTO = re.compile(r"\b(?:de|entre) (?:ellos|ellas|esos|esas|estos|estas)\b")
 
 
@@ -361,12 +369,19 @@ def anclar(plan: PlanConsulta, pregunta: str, historial: list[tuple[str, str]], 
     # 0b. Menciones de un tema en las respuestas abiertas, si la consulta pide cuántos o quiénes: no hay resumen ni
     # nivel que las cuente (Fase 6: «0 de 1 en nivel alto» en 1468, «sin resumen calculado» en 1540).
     termino = _termino_mencionado(texto)
-    if termino and (_CONTEO.search(texto) or _LISTAR.search(texto)) \
-            and intencion in ("hallazgo", "resumen_pregunta", "semantica_abierta", "aclaracion", *_FILTRADO):
-        nueva = "filtrar_respondentes" if _LISTAR.search(texto) and not _CONTEO.search(texto) else "conteo_porcentaje"
+    cuenta = bool(_CONTEO.search(texto) or _EXISTE.search(texto))
+    lista = bool(_LISTAR.search(texto) or _QUIEN.search(texto))
+    # datos_respondente sin un ID escrito: «¿quién mencionó…?» la planeaba el 3B como «el primer respondente» (2 dic).
+    if termino and (cuenta or lista) \
+            and (intencion in ("hallazgo", "resumen_pregunta", "semantica_abierta", "aclaracion", *_FILTRADO)
+                 or (intencion == "datos_respondente" and not enrutador._persona(texto)
+                     and not _POSICION.search(texto))):
+        nueva = "filtrar_respondentes" if lista and not cuenta else "conteo_porcentaje"
         numeradas = [pid for n in enrutador._preguntas(texto) if (pid := _id_pregunta(cat, n))]
         cambios.update(intencion=nueva, menciona=termino, preguntas=numeradas, filtros=[], nivel=None, aclaracion="",
                        consulta_semantica="")
+        if intencion == "datos_respondente":  # su «limite 1» era el del primer respondente, no lo que se pidió
+            cambios.update(orden=None, limite=None, campos="solo_ids")
         notas.append((f"intención {intencion} → {nueva}: " if nueva != intencion else "")
                      + f"menciones de «{termino}» en las respuestas abiertas")
         return plan.model_copy(update=cambios), notas
@@ -416,6 +431,17 @@ def anclar(plan: PlanConsulta, pregunta: str, historial: list[tuple[str, str]], 
     # («¿tienen a alguien de confianza para platicar sus problemas?» → p03 «Tengo personas de confianza con quienes
     # hablar de mis problemas»): su distribución es la respuesta. El plan del modelo oscilaba entre conteo y búsqueda
     # semántica según mínimas diferencias numéricas de Ollama (26 nov); así no depende de eso.
+    # UNA pregunta nombrada por su número, sin «cuántos» ni «quiénes» («¿qué opción eligieron más en la pregunta 3?»):
+    # es su resumen. El 3B la planeaba como hallazgo (datos notables de otros reactivos) o con un filtro inventado que
+    # la validación volvía aclaración, y se contestaba con otro reactivo (2 dic 2026).
+    numeradas = list(dict.fromkeys(pid for n in enrutador._preguntas(texto) if (pid := _id_pregunta(cat, n))))
+    if len(numeradas) == 1 and intencion in ("hallazgo", "aclaracion", "semantica_abierta") \
+            and not (_CONTEO.search(texto) or _LISTAR.search(texto) or _QUIEN.search(texto)) \
+            and not enrutador._persona(texto):
+        notas.append(f"intención {intencion} → resumen_pregunta de {numeradas[0]} (la pregunta la nombra por número)")
+        plan = plan.model_copy(update={"intencion": "resumen_pregunta", "preguntas": numeradas, "filtros": [],
+                                       "aclaracion": "", "consulta_semantica": ""})
+        intencion, aludidas = plan.intencion, []
     if len(aludidas) == 1 and (intencion == "hallazgo" or not cat.preguntas[aludidas[0][0]].opciones
                                or (intencion == "semantica_abierta" and aludidas[0][1] >= 2)):
         pid = aludidas[0][0]

@@ -779,3 +779,39 @@ def test_conteo_sin_condicion_que_nombra_una_pregunta_da_su_resumen():
     nuevo, notas = anclaje.acotar(PlanConsulta(intencion="conteo_porcentaje"), "¿Sienten que la evaluación es justa?",
                                   _cat_encuesta(), 1)
     assert nuevo.intencion == "resumen_pregunta" and nuevo.preguntas == ["p02"], notas
+
+
+def test_alguien_o_quien_menciono_cuenta_o_lista_las_menciones():
+    """2 dic: con el 3B, «¿alguien mencionó becas?» quedaba en el resumen de una pregunta (hallazgo)."""
+    cat = _cat_encuesta()
+    nuevo, _ = anclaje.anclar(PlanConsulta(intencion="hallazgo"), "¿Alguien mencionó becas?", [], cat)
+    assert (nuevo.intencion, nuevo.menciona) == ("conteo_porcentaje", "becas")
+    nuevo, _ = anclaje.anclar(PlanConsulta(intencion="hallazgo"), "¿Quién mencionó la ansiedad?", [], cat)
+    assert (nuevo.intencion, nuevo.menciona) == ("filtrar_respondentes", "ansiedad")
+
+
+def test_hallazgo_de_una_pregunta_nombrada_por_numero_es_su_resumen():
+    """2 dic: «¿qué opción eligieron más en la pregunta 3?» daba datos notables de otros reactivos."""
+    cat = _cat_prueba()
+    plan = PlanConsulta(intencion="hallazgo", preguntas=["r03"])
+    nuevo, _ = anclaje.anclar(plan, "¿Qué opción eligieron más en la pregunta 3?", [], cat)
+    assert (nuevo.intencion, nuevo.preguntas, nuevo.filtros) == ("resumen_pregunta", ["r03"], [])
+
+
+def test_aclaracion_de_una_pregunta_nombrada_por_numero_es_su_resumen():
+    cat = _cat_prueba()
+    plan = PlanConsulta(intencion="aclaracion", aclaracion="«Sí» no es una opción de r03. ¿Cuál quieres?")
+    nuevo, _ = anclaje.anclar(plan, "¿Qué opción eligieron más en la pregunta 3?", [], cat)
+    assert (nuevo.intencion, nuevo.preguntas, nuevo.aclaracion) == ("resumen_pregunta", ["r03"], "")
+
+
+def test_mencion_sin_verbos_auxiliares_ni_preposiciones():
+    texto = anclaje.normalizar("¿Quién mencionó que tuvo que trabajar para pagar la escuela?")
+    assert anclaje._termino_mencionado(texto) == "trabajar pagar escuela"
+
+
+def test_quien_menciono_no_es_el_primer_respondente():
+    plan = PlanConsulta(intencion="datos_respondente", campos="todas_las_respuestas", limite=1)
+    nuevo, _ = anclaje.anclar(plan, "¿Quién mencionó la ansiedad?", [], _cat_encuesta())
+    assert (nuevo.intencion, nuevo.menciona) == ("filtrar_respondentes", "ansiedad")
+    assert nuevo.limite is None

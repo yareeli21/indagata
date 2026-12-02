@@ -564,3 +564,11 @@ def test_resume_lo_que_hemos_visto_usa_el_hilo_y_cae_a_la_lista_si_inventa(monke
     lista = asyncio.run(rag_service._resumen_hilo(peticion))
     assert lista.startswith("Esto es lo que hemos visto:") and "**¿Cuántos usan la biblioteca?** 27 de 160" in lista
     assert "[Fuente" not in lista
+
+
+def test_la_respuesta_no_nombra_las_secciones_del_prompt():
+    """2 dic: el 3B escribía «Según el RESULTADO CALCULADO, …»."""
+    from services import rag_service
+    assert rag_service._sin_etiquetas_internas("Según el RESULTADO CALCULADO, 5 de 9.") == "Según el cálculo, 5 de 9."
+    assert rag_service._sin_etiquetas_internas("Resultado calculado: 3.") == "Cálculo: 3."
+    assert rag_service._sin_etiquetas_internas("El texto recuperado dice") == "El texto de las fuentes dice"
